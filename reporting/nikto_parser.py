@@ -4,6 +4,40 @@ import json
 from pathlib import Path
 
 
+HEADER_RULES = {
+    "strict-transport-security": {
+        "title": "Missing Strict-Transport-Security",
+        "severity": "Low",
+        "description": "Strict-Transport-Security header is missing.",
+        "recommendation": "Configure Strict-Transport-Security with an appropriate max-age and includeSubDomains policy."
+    },
+    "referrer-policy": {
+        "title": "Missing Referrer-Policy",
+        "severity": "Low",
+        "description": "Referrer-Policy header is missing.",
+        "recommendation": "Configure Referrer-Policy with a suitable policy such as strict-origin-when-cross-origin."
+    },
+    "x-content-type-options": {
+        "title": "Missing X-Content-Type-Options",
+        "severity": "Low",
+        "description": "X-Content-Type-Options header is missing.",
+        "recommendation": "Configure X-Content-Type-Options: nosniff."
+    },
+    "permissions-policy": {
+        "title": "Missing Permissions-Policy",
+        "severity": "Low",
+        "description": "Permissions-Policy header is missing.",
+        "recommendation": "Configure Permissions-Policy to restrict browser features that the application does not require."
+    },
+    "content-security-policy": {
+        "title": "Missing Content-Security-Policy",
+        "severity": "Low",
+        "description": "Content-Security-Policy header is missing.",
+        "recommendation": "Implement a Content-Security-Policy appropriate for the application."
+    }
+}
+
+
 def parse_nikto_report(report_file):
     report_path = Path(report_file)
 
@@ -23,29 +57,40 @@ def parse_nikto_report(report_file):
             endpoint_match = re.search(r"\+ GET (\S+):", line)
             endpoint = endpoint_match.group(1) if endpoint_match else "Unknown"
 
-            if "X-Content-Type-Options" in line or "x-content-type-options" in line.lower():
-                finding = {
-                    "scanner": "Nikto",
-                    "type": "Missing Security Header",
-                    "title": "Missing X-Content-Type-Options",
-                    "severity": "Low",
-                    "endpoint": endpoint,
-                    "description": "X-Content-Type-Options header is missing.",
-                    "recommendation": "Configure X-Content-Type-Options: nosniff."
-                }
+            lower_line = line.lower()
 
-            elif "X-Frame-Options" in line:
+            matched = False
+
+            for header, rule in HEADER_RULES.items():
+                if header in lower_line and (
+                    "suggested security header missing" in lower_line
+                    or "header is not set" in lower_line
+                ):
+                    finding = {
+                        "scanner": "Nikto",
+                        "type": "Missing Security Header",
+                        "title": rule["title"],
+                        "severity": rule["severity"],
+                        "endpoint": endpoint,
+                        "description": rule["description"],
+                        "recommendation": rule["recommendation"]
+                    }
+                    matched = True
+                    break
+
+            if not matched and "x-frame-options" in lower_line and "deprecated" in lower_line:
                 finding = {
                     "scanner": "Nikto",
                     "type": "Security Header Observation",
                     "title": "X-Frame-Options Deprecated Notice",
                     "severity": "Informational",
                     "endpoint": endpoint,
-                    "description": "Nikto reports an X-Frame-Options deprecation notice.",
-                    "recommendation": "Review Content-Security-Policy frame-ancestors configuration."
+                    "description": "Nikto reports that X-Frame-Options is deprecated in favor of Content-Security-Policy frame-ancestors.",
+                    "recommendation": "Review and configure the Content-Security-Policy frame-ancestors directive."
                 }
+                matched = True
 
-            else:
+            if not matched:
                 continue
 
             key = (finding["title"], finding["endpoint"])

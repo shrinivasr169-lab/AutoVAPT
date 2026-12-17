@@ -29,6 +29,7 @@ REPORT_FILES = [
     "nmap_findings.json",
     "whatweb_findings.json",
     "nikto_findings.json",
+    "security_headers_findings.json",
     "web_auth_findings.json",
     "network_auth_findings.json",
     "brute_force_findings.json",

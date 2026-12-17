@@ -8,6 +8,7 @@ from modules.httpx_probe import run_httpx
 from modules.katana import run_katana
 from modules.gobuster import run_gobuster
 from modules.nikto import run_nikto
+from modules.security_headers import run_security_headers
 from modules.web_auth_test import run_web_auth_test
 from modules.network_auth_test import run_network_auth_test
 from modules.brute_force_test import run_brute_force_test
@@ -85,6 +86,10 @@ def run_assessment(target):
     # Nikto
     logger.info("Starting Nikto")
     scan_results["nikto"] = run_nikto(target)
+
+    # Security Headers
+    logger.info("Starting Security Headers Assessment")
+    scan_results["security_headers"] = run_security_headers(target)
 
     # Web Authentication
     logger.info("Starting Web Authentication Checks")
